@@ -454,12 +454,23 @@ function getProduct(code){return db.products.find(function(p){return p.code===co
 /* ================= 云同步 (Supabase REST) ================= */
 const CFG_KEY='weixu_cloud_cfg';
 const TABLE='inventory_cloud';
+// 内置云同步配置：任何设备打开即自动同步，无需手动填写、不怕清缓存
+const BUILTIN_CLOUD={url:'https://knrgvvczvgueuilrfkof.supabase.co',key:'sb_publishable_LYIJMgAg45CkQHDEtkjXNA_2szJf_oJ',code:'乐奇卡社'};
 let cloudCfg=loadCfg();
 let pushTimer=null, lastPushTime=0;
+const CFG_OFF='weixu_cloud_off';
 function loadCfg(){
-  try{const c=JSON.parse(localStorage.getItem(CFG_KEY));return c&&c.url&&c.key&&c.code?c:null;}catch(e){return null;}
+  try{
+    if(localStorage.getItem(CFG_OFF)==='1') return null; // 用户主动关闭过
+    const c=JSON.parse(localStorage.getItem(CFG_KEY));
+    if(c&&c.url&&c.key&&c.code) return c;
+  }catch(e){}
+  return BUILTIN_CLOUD; // 没有本地配置时用内置配置，自动开启云同步
 }
-function saveCfg(){if(cloudCfg)localStorage.setItem(CFG_KEY,JSON.stringify(cloudCfg));else localStorage.removeItem(CFG_KEY);}
+function saveCfg(){
+  if(cloudCfg){localStorage.setItem(CFG_KEY,JSON.stringify(cloudCfg));localStorage.removeItem(CFG_OFF);}
+  else{localStorage.removeItem(CFG_KEY);localStorage.setItem(CFG_OFF,'1');}
+}
 function setSync(state,text){
   const el=document.getElementById('sync-dot'); if(!el)return;
   el.className='sync-dot'+(state?' '+state:'');
